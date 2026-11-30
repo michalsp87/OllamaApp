@@ -1,0 +1,46 @@
+# ---- .NET backend ----
+backend/**/bin/
+backend/**/obj/
+backend/**/.vs/
+backend/**/TestResults/
+backend/**/*.user
+backend/**/*.suo
+backend/**/appsettings.Development.json
+backend/**/appsettings.*.local.json
+backend/**/secrets.json
+backend/**/launchSettings.json
+
+# ---- Frontend (Node / Vite) ----
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+frontend/*.local
+frontend/npm-debug.log*
+frontend/yarn-debug.log*
+frontend/yarn-error.log*
+frontend/pnpm-debug.log*
+
+# ---- Environment & secrets ----
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# ---- Docker ----
+docker-compose.override.yml
+
+# ---- Logs ----
+*.log
+
+# ---- IDE / editors ----
+.vs/
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# ---- OS ----
+Thumbs.db
+Desktop.ini
+.DS_Store

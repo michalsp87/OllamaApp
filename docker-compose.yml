@@ -1,0 +1,60 @@
+name: ollamaapp
+
+# Stack:
+#   ollama       -> Ollama server (LLM runtime) on :11434
+#   ollama-pull  -> one-shot job that downloads the small Qwen model into the ollama volume
+#   api          -> .NET backend on :5080 that proxies chat requests to Ollama
+#
+# Start everything:   docker compose up -d --build
+# Change the model:   set OLLAMA_MODEL in .env (or your shell) before running compose
+
+services:
+  ollama:
+    image: ollama/ollama:latest
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama-data:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 10s
+      retries: 15
+      start_period: 15s
+    restart: unless-stopped
+    # GPU (optional, needs NVIDIA Container Toolkit) — uncomment:
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: all
+    #           capabilities: [gpu]
+
+  ollama-pull:
+    image: ollama/ollama:latest
+    entrypoint: ["ollama", "pull"]
+    command: ["${OLLAMA_MODEL:-qwen2.5:0.5b}"]
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    depends_on:
+      ollama:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    build:
+      context: ./backend/OllamaApp.Api
+    environment:
+      Ollama__BaseUrl: http://ollama:11434
+      Ollama__Model: ${OLLAMA_MODEL:-qwen2.5:0.5b}
+      Cors__Origins__0: http://localhost:5173
+    depends_on:
+      ollama-pull:
+        condition: service_completed_successfully
+    ports:
+      - "5080:8080"
+    restart: unless-stopped
+
+volumes:
+  ollama-data:

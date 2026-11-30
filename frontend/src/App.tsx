@@ -1,0 +1,149 @@
+import { useCallback, useEffect, useState } from "react";
+import { api } from "./api";
+import { ChatPanel } from "./components/ChatPanel";
+import { Sidebar } from "./components/Sidebar";
+import type { ChatMessage, Conversation, ConversationSummary, Health } from "./types";
+
+export default function App() {
+  const [health, setHealth] = useState<Health | null>(null);
+  const [models, setModels] = useState<string[]>([]);
+  const [selectedModel, setSelectedModel] = useState("");
+  const [conversations, setConversations] = useState<ConversationSummary[]>([]);
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [conversation, setConversation] = useState<Conversation | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const refreshList = useCallback(async () => {
+    setConversations(await api.listConversations());
+  }, []);
+
+  const loadConversation = useCallback(async (id: string) => {
+    setConversation(await api.getConversation(id));
+  }, []);
+
+  // Initial load: health, models, conversation list.
+  useEffect(() => {
+    (async () => {
+      try {
+        const [h, m, list] = await Promise.all([api.health(), api.models(), api.listConversations()]);
+        setHealth(h);
+        setModels(m);
+        setSelectedModel(h.defaultModel);
+        setConversations(list);
+        if (list.length > 0) setActiveId(list[0].id);
+      } catch (e) {
+        setError(errorText(e));
+      }
+    })();
+  }, []);
+
+  useEffect(() => {
+    if (!activeId) {
+      setConversation(null);
+      return;
+    }
+    loadConversation(activeId).catch((e) => setError(errorText(e)));
+  }, [activeId, loadConversation]);
+
+  const run = async (fn: () => Promise<void>) => {
+    setError(null);
+    try {
+      await fn();
+    } catch (e) {
+      setError(errorText(e));
+    }
+  };
+
+  const handleNew = () =>
+    run(async () => {
+      const created = await api.createConversation({ model: selectedModel });
+      await refreshList();
+      setActiveId(created.id);
+    });
+
+  const handleDelete = (id: string) =>
+    run(async () => {
+      if (!window.confirm("Usunąć ten czat?")) return;
+      await api.deleteConversation(id);
+      if (id === activeId) setActiveId(null);
+      await refreshList();
+    });
+
+  const handleSend = (text: string) => {
+    if (!activeId) return;
+    const id = activeId;
+
+    // Optimistic UI: show the user's message and an empty assistant bubble that fills in as chunks arrive.
+    const now = new Date().toISOString();
+    const pendingUser: ChatMessage = { id: crypto.randomUUID(), role: "user", content: text, createdAt: now };
+    const pendingAssistant: ChatMessage = { id: crypto.randomUUID(), role: "assistant", content: "", createdAt: now };
+    setConversation((c) => (c ? { ...c, messages: [...c.messages, pendingUser, pendingAssistant] } : c));
+    setBusy(true);
+
+    run(async () => {
+      try {
+        await api.streamMessage(id, text, (chunk) =>
+          setConversation((c) =>
+            c
+              ? {
+                  ...c,
+                  messages: c.messages.map((m) =>
+                    m.id === pendingAssistant.id ? { ...m, content: m.content + chunk } : m,
+                  ),
+                }
+              : c,
+          ),
+        );
+      } finally {
+        // Sync with the server (real ids, auto-generated title, saved history).
+        await loadConversation(id);
+        await refreshList();
+        setBusy(false);
+      }
+    });
+  };
+
+  const handleSelect = (id: string) => setActiveId(id);
+
+  return (
+    <div className="layout">
+      <Sidebar
+        conversations={conversations}
+        activeId={activeId}
+        models={models}
+        selectedModel={selectedModel}
+        disabled={busy}
+        onSelectModel={setSelectedModel}
+        onNew={handleNew}
+        onSelect={handleSelect}
+        onDelete={handleDelete}
+      />
+
+      <div className="content">
+        <div className={`status ${health?.ollamaReachable ? "ok" : "bad"}`}>
+          {health
+            ? health.ollamaReachable
+              ? `Ollama połączona (${health.ollamaUrl})`
+              : `Brak połączenia z Ollamą (${health.ollamaUrl}) — sprawdź kontener`
+            : "Łączenie z backendem…"}
+        </div>
+
+        {error && (
+          <div className="error" role="alert">
+            {error}
+            <button className="icon-btn" onClick={() => setError(null)} aria-label="Zamknij">
+              ×
+            </button>
+          </div>
+        )}
+
+        <ChatPanel conversation={conversation} busy={busy} onSend={handleSend} onCreate={handleNew} />
+      </div>
+    </div>
+  );
+}
+
+function errorText(e: unknown): string {
+  return e instanceof Error ? e.message : "Nieznany błąd";
+}
