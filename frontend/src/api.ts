@@ -1,14 +1,31 @@
+import { auth } from "./auth";
 import type {
+  AuthConfig,
   Conversation,
   ConversationSummary,
   CreateConversationRequest,
   Health,
+  Me,
   SendMessageResponse,
 } from "./types";
 
 const BASE = "/api";
 
+/** Adds "Authorization: Bearer <Google ID token>" when the user is signed in. */
+function authHeaders(): Record<string, string> {
+  const token = auth.token();
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
 async function readError(res: Response): Promise<string> {
+  if (res.status === 401) {
+    // Token missing or expired — drop it so the app shows the login screen again.
+    auth.signOut();
+    return "Sesja wygasła — zaloguj się ponownie.";
+  }
+  if (res.status === 403) {
+    return "To konto Google nie ma dostępu do czatu (dodaj je do Auth:AllowedEmails w backendzie).";
+  }
   try {
     const body = await res.json();
     return body.detail ?? body.title ?? res.statusText;
@@ -20,7 +37,7 @@ async function readError(res: Response): Promise<string> {
 async function http<T>(path: string, init: RequestInit = {}): Promise<T> {
   const res = await fetch(`${BASE}${path}`, {
     ...init,
-    headers: { "Content-Type": "application/json", ...init.headers },
+    headers: { "Content-Type": "application/json", ...authHeaders(), ...init.headers },
   });
   if (!res.ok) throw new Error(await readError(res));
   if (res.status === 204) return undefined as T;
@@ -30,6 +47,10 @@ async function http<T>(path: string, init: RequestInit = {}): Promise<T> {
 const json = (body: unknown): RequestInit => ({ body: JSON.stringify(body) });
 
 export const api = {
+  // Auth
+  authConfig: () => http<AuthConfig>("/auth/config"),
+  me: () => http<Me>("/me"),
+
   // Status & models
   health: () => http<Health>("/health"),
   models: () => http<string[]>("/models"),
@@ -58,7 +79,7 @@ export const api = {
   streamMessage: async (id: string, content: string, onChunk: (text: string) => void): Promise<void> => {
     const res = await fetch(`${BASE}/conversations/${id}/messages/stream`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...authHeaders() },
       body: JSON.stringify({ content }),
     });
     if (!res.ok || !res.body) throw new Error(await readError(res));

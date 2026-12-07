@@ -1,10 +1,57 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "./api";
+import { auth, type AuthUser } from "./auth";
 import { ChatPanel } from "./components/ChatPanel";
+import { LoginScreen } from "./components/LoginScreen";
 import { Sidebar } from "./components/Sidebar";
-import type { ChatMessage, Conversation, ConversationSummary, Health } from "./types";
+import type { AuthConfig, ChatMessage, Conversation, ConversationSummary, Health } from "./types";
 
+/** Gate: asks the backend whether Google login is on, then shows the login screen or the chat. */
 export default function App() {
+  const [config, setConfig] = useState<AuthConfig | null>(null);
+  const [configError, setConfigError] = useState<string | null>(null);
+  const [token, setToken] = useState(() => auth.token());
+
+  useEffect(() => auth.subscribe(() => setToken(auth.token())), []);
+
+  useEffect(() => {
+    api
+      .authConfig()
+      .then(setConfig)
+      .catch((e) => setConfigError(errorText(e)));
+  }, []);
+
+  const handleLogin = useCallback((idToken: string) => auth.signIn(idToken), []);
+
+  if (configError) {
+    return (
+      <main className="login">
+        <div className="login-card">
+          <h2>Ollama Chat</h2>
+          <p className="error-text">Brak połączenia z backendem: {configError}</p>
+        </div>
+      </main>
+    );
+  }
+
+  if (!config) {
+    return (
+      <main className="login">
+        <p className="muted">Łączenie z backendem…</p>
+      </main>
+    );
+  }
+
+  if (config.enabled && !token) {
+    return <LoginScreen clientId={config.googleClientId} onLogin={handleLogin} />;
+  }
+
+  // key: a different account gets a fresh chat state.
+  const user = config.enabled ? auth.user() : null;
+  return <ChatApp key={user?.email ?? "local"} user={user} />;
+}
+
+function ChatApp({ user }: { user: AuthUser | null }) {
   const [health, setHealth] = useState<Health | null>(null);
   const [models, setModels] = useState<string[]>([]);
   const [selectedModel, setSelectedModel] = useState("");
@@ -122,6 +169,15 @@ export default function App() {
 
       <div className="content">
         <div className={`status ${health?.ollamaReachable ? "ok" : "bad"}`}>
+          {user && (
+            <span className="userbar">
+              {user.picture && <img src={user.picture} alt="" referrerPolicy="no-referrer" />}
+              <span>{user.email}</span>
+              <button className="link-btn" onClick={() => auth.signOut()}>
+                Wyloguj
+              </button>
+            </span>
+          )}
           {health
             ? health.ollamaReachable
               ? `Ollama połączona (${health.ollamaUrl})`

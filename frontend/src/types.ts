@@ -43,3 +43,14 @@ export interface CreateConversationRequest {
   model?: string;
   systemPrompt?: string;
 }
+
+export interface AuthConfig {
+  enabled: boolean;
+  googleClientId: string;
+}
+
+export interface Me {
+  email: string;
+  name?: string;
+  picture?: string;
+}
