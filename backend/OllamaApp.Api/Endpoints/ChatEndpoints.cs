@@ -78,7 +78,7 @@ public static class ChatEndpoints
         api.MapPost("/conversations/{id:guid}/messages", async Task<IResult> (
             Guid id,
             SendMessageRequest body,
-            ClaimsPrincipal user,
+            ClaimsPrincipal principal,
             ConversationStore store,
             IOllamaClient ollama,
             CancellationToken ct) =>
@@ -87,7 +87,7 @@ public static class ChatEndpoints
             if (string.IsNullOrEmpty(content))
                 return Results.BadRequest(new ProblemDetails { Title = "Content is required." });
 
-            var owner = GoogleAuth.OwnerOf(user);
+            var owner = GoogleAuth.OwnerOf(principal);
             var conversation = store.Find(owner, id);
             if (conversation is null) return Results.NotFound();
 
@@ -103,7 +103,7 @@ public static class ChatEndpoints
         api.MapPost("/conversations/{id:guid}/messages/stream", async Task<IResult> (
             Guid id,
             SendMessageRequest body,
-            ClaimsPrincipal user,
+            ClaimsPrincipal principal,
             HttpContext http,
             ConversationStore store,
             IOllamaClient ollama,
@@ -113,7 +113,7 @@ public static class ChatEndpoints
             if (string.IsNullOrEmpty(content))
                 return Results.BadRequest(new ProblemDetails { Title = "Content is required." });
 
-            var owner = GoogleAuth.OwnerOf(user);
+            var owner = GoogleAuth.OwnerOf(principal);
             var conversation = store.Find(owner, id);
             if (conversation is null) return Results.NotFound();
 
