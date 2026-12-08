@@ -6,7 +6,9 @@ import type {
   SendMessageResponse,
 } from "./types";
 
-const BASE = "/api";
+// Locally "/api" goes through the Vite proxy. On Azure the frontend (Static Web Apps)
+// calls the API Container App directly: VITE_API_BASE_URL is set at build time.
+const BASE = `${(import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/$/, "")}/api`;
 
 async function readError(res: Response): Promise<string> {
   try {

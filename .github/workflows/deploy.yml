@@ -1,0 +1,198 @@
+name: Deploy to Azure
+
+# Creates (or updates) the whole app in Azure from scratch:
+#   1. builds the images and pushes them to GHCR (images.yml),
+#   2. logs in to Azure with OIDC (no passwords),
+#   3. runs Bicep what-if, then creates the resource group and all resources,
+#   4. builds the React frontend with the API address and uploads it to Static Web Apps.
+#
+# Required secrets:   AZURE_CLIENT_ID, AZURE_TENANT_ID, AZURE_SUBSCRIPTION_ID
+# Optional secret:    GHCR_PULL_TOKEN  (PAT with read:packages, only if the GHCR packages are private)
+# Optional variables: GOOGLE_CLIENT_ID, ALLOWED_EMAIL
+# Setup step by step: docs/azure.md
+
+on:
+  workflow_dispatch:
+    inputs:
+      location:
+        description: Azure region
+        type: choice
+        default: westeurope
+        options:
+          - westeurope
+          - northeurope
+          - swedencentral
+          - polandcentral
+          - germanywestcentral
+      ollama_model:
+        description: Model baked into the Ollama image
+        type: string
+        default: qwen2.5:0.5b
+      resource_group:
+        description: Resource group name
+        type: string
+        default: rg-ollamaapp-prod
+
+concurrency:
+  group: azure-deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  images:
+    name: Images
+    uses: ./.github/workflows/images.yml
+    permissions:
+      contents: read
+      packages: write
+    with:
+      ollama_model: ${{ inputs.ollama_model }}
+
+  deploy:
+    name: Bicep + frontend
+    needs: images
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # OIDC login to Azure
+    env:
+      LOCATION: ${{ inputs.location }}
+      RESOURCE_GROUP: ${{ inputs.resource_group }}
+      OLLAMA_MODEL: ${{ inputs.ollama_model }}
+      API_IMAGE: ${{ needs.images.outputs.api_image }}
+      OLLAMA_IMAGE: ${{ needs.images.outputs.ollama_image }}
+      GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
+      ALLOWED_EMAIL: ${{ vars.ALLOWED_EMAIL }}
+      GHCR_PULL_TOKEN: ${{ secrets.GHCR_PULL_TOKEN }}
+      DEPLOYMENT_NAME: ollamaapp-${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Azure login (OIDC)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Register resource providers
+        run: |
+          for ns in Microsoft.App Microsoft.OperationalInsights Microsoft.Web; do
+            az provider register --namespace "$ns" --wait
+          done
+
+      - name: Bicep parameters
+        run: |
+          registry_user=""
+          if [ -n "$GHCR_PULL_TOKEN" ]; then registry_user="${GITHUB_REPOSITORY_OWNER,,}"; fi
+          # Parameters file keeps values with special characters safe from shell quoting.
+          jq -n \
+            --arg location "$LOCATION" \
+            --arg rg "$RESOURCE_GROUP" \
+            --arg apiImage "$API_IMAGE" \
+            --arg ollamaImage "$OLLAMA_IMAGE" \
+            --arg model "$OLLAMA_MODEL" \
+            --arg googleClientId "$GOOGLE_CLIENT_ID" \
+            --arg allowedEmail "$ALLOWED_EMAIL" \
+            --arg registryUsername "$registry_user" \
+            --arg registryPassword "$GHCR_PULL_TOKEN" \
+            '{
+              "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+              contentVersion: "1.0.0.0",
+              parameters: {
+                location:          { value: $location },
+                resourceGroupName: { value: $rg },
+                apiImage:          { value: $apiImage },
+                ollamaImage:       { value: $ollamaImage },
+                ollamaModel:       { value: $model },
+                googleClientId:    { value: $googleClientId },
+                allowedEmail:      { value: $allowedEmail },
+                registryUsername:  { value: $registryUsername },
+                registryPassword:  { value: $registryPassword }
+              }
+            }' > "$RUNNER_TEMP/params.json"
+
+      - name: Bicep what-if
+        run: |
+          az deployment sub what-if \
+            --name "$DEPLOYMENT_NAME" \
+            --location "$LOCATION" \
+            --template-file infra/main.bicep \
+            --parameters "@$RUNNER_TEMP/params.json"
+
+      - name: Bicep deploy
+        id: bicep
+        run: |
+          outputs=$(az deployment sub create \
+            --name "$DEPLOYMENT_NAME" \
+            --location "$LOCATION" \
+            --template-file infra/main.bicep \
+            --parameters "@$RUNNER_TEMP/params.json" \
+            --query properties.outputs -o json)
+          echo "api_url=$(jq -r .apiUrl.value <<< "$outputs")" >> "$GITHUB_OUTPUT"
+          echo "frontend_url=$(jq -r .frontendUrl.value <<< "$outputs")" >> "$GITHUB_OUTPUT"
+          echo "swa_name=$(jq -r .staticWebAppName.value <<< "$outputs")" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Build frontend
+        working-directory: frontend
+        env:
+          VITE_API_BASE_URL: ${{ steps.bicep.outputs.api_url }}
+        run: |
+          npm ci
+          npm run build
+
+      - name: Static Web App deployment token
+        id: swa
+        env:
+          SWA_NAME: ${{ steps.bicep.outputs.swa_name }}
+        run: |
+          token=$(az staticwebapp secrets list --name "$SWA_NAME" --resource-group "$RESOURCE_GROUP" \
+            --query properties.apiKey -o tsv)
+          echo "::add-mask::$token"
+          echo "token=$token" >> "$GITHUB_OUTPUT"
+
+      - name: Upload frontend to Static Web Apps
+        uses: Azure/static-web-apps-deploy@v1
+        with:
+          azure_static_web_apps_api_token: ${{ steps.swa.outputs.token }}
+          action: upload
+          app_location: frontend/dist
+          skip_app_build: true
+          skip_api_build: true
+
+      - name: Smoke test (API health, waits for cold start)
+        env:
+          API_URL: ${{ steps.bicep.outputs.api_url }}
+        run: |
+          for i in $(seq 1 20); do
+            if curl -fsS --max-time 30 "$API_URL/api/health"; then echo; exit 0; fi
+            echo "API not ready yet ($i/20), waiting..."; sleep 15
+          done
+          echo "::warning::API did not answer /api/health. Check the Container App logs in the Azure portal."
+
+      - name: Summary
+        env:
+          API_URL: ${{ steps.bicep.outputs.api_url }}
+          FRONTEND_URL: ${{ steps.bicep.outputs.frontend_url }}
+        run: |
+          {
+            echo "## OllamaApp deployed"
+            echo ""
+            echo "| | |"
+            echo "|---|---|"
+            echo "| Frontend | $FRONTEND_URL |"
+            echo "| API | $API_URL |"
+            echo "| Resource group | \`$RESOURCE_GROUP\` ($LOCATION) |"
+            echo "| Model | \`$OLLAMA_MODEL\` |"
+            echo ""
+            echo "Remember: add **$FRONTEND_URL** to *Authorized JavaScript origins* of the Google OAuth client."
+            echo "Delete everything with the **Destroy Azure resources** workflow when you are done."
+          } >> "$GITHUB_STEP_SUMMARY"
