@@ -1,0 +1,21 @@
+name: PR Labeler
+
+# Adds labels (frontend, backend, workflow, auth, infra) to pull requests
+# based on the changed files. Rules live in .github/labeler.yml.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  label:
+    name: Label PR
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/labeler@v5
+        with:
+          # Remove a label when the PR no longer changes matching files.
+          sync-labels: true
