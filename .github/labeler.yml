@@ -1,0 +1,50 @@
+# Rules for actions/labeler: which label a pull request gets,
+# based on the paths of the files it changes.
+# Format: actions/labeler v5 (https://github.com/actions/labeler)
+
+frontend:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'frontend/**'
+
+backend:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'backend/**'
+
+workflow:
+  - changed-files:
+      - any-glob-to-any-file:
+          - '.github/workflows/**'
+          - '.github/labeler.yml'
+
+# Authentication: matched by file and folder names, in both the frontend
+# and the backend (e.g. AuthEndpoints.cs, useAuth.ts, Login.tsx, Identity/).
+# The globs are case-sensitive, hence the [Aa] character classes.
+auth:
+  - changed-files:
+      - any-glob-to-any-file:
+          - '**/*[Aa]uth*'
+          - '**/*[Aa]uth*/**'
+          - '**/*[Ll]ogin*'
+          - '**/*[Ll]ogin*/**'
+          - '**/*[Ii]dentity*'
+          - '**/*[Ii]dentity*/**'
+
+# Infrastructure: containers and infrastructure-as-code (Bicep, Terraform),
+# plus anything placed in an infra/ or deploy/ folder.
+infra:
+  - changed-files:
+      - any-glob-to-any-file:
+          - '**/Dockerfile*'
+          - '**/.dockerignore'
+          - '**/docker-compose*.yml'
+          - '**/docker-compose*.yaml'
+          - '**/compose*.yml'
+          - '**/compose*.yaml'
+          - '**/*.bicep'
+          - '**/*.bicepparam'
+          - '**/*.tf'
+          - '**/*.tfvars'
+          - 'infra/**'
+          - 'deploy/**'
