@@ -1,6 +1,6 @@
 name: PR Labeler
 
-# Adds labels (frontend, backend, workflow, auth) to pull requests
+# Adds labels (frontend, backend, workflow, auth, infra) to pull requests
 # based on the changed files. Rules live in .github/labeler.yml.
 on:
   pull_request:

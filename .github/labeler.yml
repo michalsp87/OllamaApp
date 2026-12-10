@@ -30,3 +30,21 @@ auth:
           - '**/*[Ll]ogin*/**'
           - '**/*[Ii]dentity*'
           - '**/*[Ii]dentity*/**'
+
+# Infrastructure: containers and infrastructure-as-code (Bicep, Terraform),
+# plus anything placed in an infra/ or deploy/ folder.
+infra:
+  - changed-files:
+      - any-glob-to-any-file:
+          - '**/Dockerfile*'
+          - '**/.dockerignore'
+          - '**/docker-compose*.yml'
+          - '**/docker-compose*.yaml'
+          - '**/compose*.yml'
+          - '**/compose*.yaml'
+          - '**/*.bicep'
+          - '**/*.bicepparam'
+          - '**/*.tf'
+          - '**/*.tfvars'
+          - 'infra/**'
+          - 'deploy/**'
