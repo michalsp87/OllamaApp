@@ -37,7 +37,7 @@ export function LoginScreen({ clientId, onLogin }: LoginScreenProps) {
       auto_select: true,
     });
     gis.renderButton(buttonRef.current, {
-      theme: "outline",
+      theme: window.matchMedia("(prefers-color-scheme: dark)").matches ? "filled_black" : "outline",
       size: "large",
       text: "signin_with",
       shape: "pill",
