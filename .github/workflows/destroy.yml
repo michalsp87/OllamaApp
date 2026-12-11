@@ -1,0 +1,55 @@
+name: Destroy Azure resources
+
+# Deletes the whole resource group (frontend, API, Ollama, logs) so nothing keeps costing money.
+# Images in GHCR stay, so the next "Deploy to Azure" run is quick.
+
+on:
+  workflow_dispatch:
+    inputs:
+      resource_group:
+        description: Resource group to delete
+        type: string
+        default: rg-ollamaapp-prod
+      confirm:
+        description: Type DELETE to confirm
+        type: string
+        required: true
+
+concurrency:
+  group: azure-deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write # OIDC login to Azure
+
+jobs:
+  destroy:
+    name: Delete resource group
+    runs-on: ubuntu-latest
+    env:
+      RESOURCE_GROUP: ${{ inputs.resource_group }}
+      CONFIRM: ${{ inputs.confirm }}
+    steps:
+      - name: Check confirmation
+        run: |
+          if [ "$CONFIRM" != "DELETE" ]; then
+            echo "::error::Type DELETE in the 'confirm' field to delete $RESOURCE_GROUP."
+            exit 1
+          fi
+
+      - name: Azure login (OIDC)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Delete resource group
+        run: |
+          if [ "$(az group exists --name "$RESOURCE_GROUP")" != "true" ]; then
+            echo "Resource group $RESOURCE_GROUP does not exist, nothing to delete."
+            exit 0
+          fi
+          az group delete --name "$RESOURCE_GROUP" --yes
+          echo "Deleted $RESOURCE_GROUP." >> "$GITHUB_STEP_SUMMARY"

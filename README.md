@@ -159,6 +159,12 @@ Frontend nie wymaga konfiguracji — pobiera Client ID z `GET /api/auth/config`.
 
 Każdą wartość można nadpisać zmienną środowiskową, np. `Ollama__Model=qwen2.5:1.5b`.
 
+## Wdrożenie na Azure
+
+Infrastruktura jako kod (Bicep w `infra/`) i workflowy GitHub Actions: **Deploy to Azure** tworzy grupę zasobów z frontem (Static Web Apps) oraz kontenerami API i Ollamy (Container Apps), **Destroy Azure resources** usuwa wszystko. Jednorazowa konfiguracja i opis: [docs/azure.md](docs/azure.md).
+
+Frontend w buildzie produkcyjnym woła API spod adresu z `VITE_API_BASE_URL` (ustawia go workflow). Lokalnie zmienna jest pusta i działa proxy Vite.
+
 ## Uwagi
 
 - Konwersacje trzymane są **w pamięci** backendu — po restarcie API znikają. Do trwałego zapisu wystarczy podmienić `ConversationStore` na bazę danych.
