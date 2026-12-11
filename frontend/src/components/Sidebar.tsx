@@ -1,6 +1,7 @@
 import type { ConversationSummary } from "../types";
 
 interface SidebarProps {
+  id?: string;
   conversations: ConversationSummary[];
   activeId: string | null;
   models: string[];
@@ -13,6 +14,7 @@ interface SidebarProps {
 }
 
 export function Sidebar({
+  id,
   conversations,
   activeId,
   models,
@@ -24,7 +26,7 @@ export function Sidebar({
   onDelete,
 }: SidebarProps) {
   return (
-    <aside className="sidebar">
+    <aside id={id} className="sidebar">
       <div className="sidebar-top">
         <button className="btn-primary" onClick={onNew} disabled={disabled}>
           + Nowy czat

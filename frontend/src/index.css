@@ -16,24 +16,28 @@
 }
 
 * { box-sizing: border-box; }
-body { margin: 0; height: 100vh; overflow: hidden; }
+body { margin: 0; height: 100vh; height: 100dvh; overflow: hidden; }
 h2 { margin: 0; font-size: 1.1rem; }
 
 button { font: inherit; cursor: pointer; }
 button:disabled, select:disabled, textarea:disabled { opacity: 0.55; cursor: not-allowed; }
 
-.layout { display: flex; height: 100vh; }
+.layout { display: flex; height: 100vh; height: 100dvh; overflow: hidden; }
 
 /* Sidebar */
 .sidebar {
   width: 280px;
+  flex-shrink: 0;
   background: var(--panel);
   border-right: 1px solid var(--border);
   display: flex;
   flex-direction: column;
   padding: 14px;
   gap: 12px;
+  transition: margin-left 0.2s ease, transform 0.2s ease;
 }
+.layout.sidebar-closed .sidebar { margin-left: -280px; visibility: hidden; transition: margin-left 0.2s ease, visibility 0s 0.2s; }
+.sidebar-backdrop { display: none; }
 .sidebar-top { display: flex; flex-direction: column; gap: 10px; }
 .model-picker { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; color: var(--muted); }
 .model-picker select { padding: 6px; border-radius: 6px; border: 1px solid var(--border); }
@@ -80,16 +84,34 @@ button:disabled, select:disabled, textarea:disabled { opacity: 0.55; cursor: not
 .content { flex: 1; display: flex; flex-direction: column; min-width: 0; position: relative; }
 .status {
   font-size: 0.8rem;
-  padding: 6px 14px;
+  padding: 4px 14px 4px 6px;
   border-bottom: 1px solid var(--border);
   background: var(--panel);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
 }
 .status.ok { color: var(--ok); }
 .status.bad { color: var(--bad); }
+.status-dot { display: none; width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+.status-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.menu-btn {
+  flex-shrink: 0;
+  background: none;
+  border: none;
+  font-size: 1.15rem;
+  line-height: 1;
+  color: var(--text);
+  padding: 6px 8px;
+  border-radius: 6px;
+}
+.menu-btn:hover { background: var(--accent-soft); }
 
 /* Signed-in user (right side of the status bar) */
 .userbar {
-  float: right;
+  margin-left: auto;
+  flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -202,3 +224,35 @@ button:disabled, select:disabled, textarea:disabled { opacity: 0.55; cursor: not
   text-align: center;
 }
 .empty-state h2 { color: var(--text); font-size: 1.4rem; }
+
+/* Mobile: the sidebar becomes a drawer over the chat */
+@media (max-width: 768px) {
+  .sidebar {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 20;
+    width: min(85vw, 300px);
+    box-shadow: 0 0 24px rgba(0, 0, 0, 0.18);
+  }
+  .layout.sidebar-closed .sidebar { margin-left: 0; transform: translateX(-105%); transition: transform 0.2s ease, visibility 0s 0.2s; }
+  .sidebar-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    background: rgba(0, 0, 0, 0.35);
+  }
+
+  .status-text { display: none; }
+  .user-email { display: none; }
+  .status-dot { display: inline-block; }
+
+  .chat-header { padding: 10px 12px; gap: 8px; }
+  .chat-header h2 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .messages { padding: 12px; }
+  .bubble { max-width: 88%; }
+  .composer { padding: 10px 12px; gap: 8px; }
+  .composer button { min-width: 0; }
+}
