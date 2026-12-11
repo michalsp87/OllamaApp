@@ -8,6 +8,7 @@ resource "google_service_account" "github_actions" {
 resource "google_project_iam_member" "github_actions" {
   for_each = toset([
     "roles/editor",
+    "roles/firebasehosting.admin",
     "roles/resourcemanager.projectIamAdmin",
     "roles/iam.serviceAccountAdmin",
     "roles/iam.workloadIdentityPoolAdmin",
