@@ -1,0 +1,84 @@
+locals {
+  image_prefix = "ghcr.io/${lower(split("/", var.github_repository)[0])}"
+}
+
+resource "google_service_account" "cloud_run" {
+  account_id   = "ollamaapp-run"
+  display_name = "OllamaApp Cloud Run runtime"
+
+  depends_on = [google_project_service.apis]
+}
+
+resource "google_cloud_run_v2_service" "app" {
+  name                = "ollamaapp"
+  location            = var.region
+  ingress             = "INGRESS_TRAFFIC_ALL"
+  deletion_protection = false
+
+  template {
+    service_account = google_service_account.cloud_run.email
+
+    scaling {
+      min_instance_count = 0
+      max_instance_count = 1
+    }
+
+    containers {
+      name       = "api"
+      image      = "${local.image_prefix}/ollamaapp-api:${var.image_tag}"
+      depends_on = ["ollama"]
+
+      ports {
+        container_port = 8080
+      }
+
+      env {
+        name  = "URLS"
+        value = "http://+:8080"
+      }
+
+      env {
+        name  = "Ollama__BaseUrl"
+        value = "http://localhost:11434"
+      }
+
+      env {
+        name  = "Ollama__Model"
+        value = var.ollama_model
+      }
+
+      resources {
+        limits = {
+          cpu    = "1"
+          memory = "512Mi"
+        }
+        cpu_idle          = true
+        startup_cpu_boost = true
+      }
+    }
+
+    containers {
+      name  = "ollama"
+      image = "${local.image_prefix}/ollamaapp-ollama:${var.image_tag}"
+
+      resources {
+        limits = {
+          cpu    = "2"
+          memory = "4Gi"
+        }
+        cpu_idle          = true
+        startup_cpu_boost = true
+      }
+
+      startup_probe {
+        tcp_socket {
+          port = 11434
+        }
+        period_seconds    = 2
+        failure_threshold = 60
+      }
+    }
+  }
+
+  depends_on = [google_project_service.apis]
+}
