@@ -27,3 +27,14 @@ variable "ollama_model" {
   type    = string
   default = "qwen2.5:0.5b"
 }
+
+variable "google_client_id" {
+  type    = string
+  default = ""
+}
+
+variable "allowed_email" {
+  type      = string
+  default   = ""
+  sensitive = true
+}

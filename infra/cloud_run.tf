@@ -1,5 +1,10 @@
 locals {
   image_prefix = "ghcr.io/${lower(split("/", var.github_repository)[0])}"
+
+  frontend_origins = [
+    "https://${var.project_id}.web.app",
+    "https://${var.project_id}.firebaseapp.com",
+  ]
 }
 
 resource "google_service_account" "cloud_run" {
@@ -47,6 +52,24 @@ resource "google_cloud_run_v2_service" "app" {
         value = var.ollama_model
       }
 
+      env {
+        name  = "Auth__GoogleClientId"
+        value = var.google_client_id
+      }
+
+      env {
+        name  = "Auth__AllowedEmails__0"
+        value = var.allowed_email
+      }
+
+      dynamic "env" {
+        for_each = local.frontend_origins
+        content {
+          name  = "Cors__Origins__${env.key}"
+          value = env.value
+        }
+      }
+
       resources {
         limits = {
           cpu    = "1"
@@ -90,4 +113,13 @@ resource "google_cloud_run_v2_service" "app" {
   }
 
   depends_on = [google_project_service.apis]
+}
+
+resource "google_cloud_run_v2_service_iam_member" "public" {
+  count = var.google_client_id != "" ? 1 : 0
+
+  name     = google_cloud_run_v2_service.app.name
+  location = google_cloud_run_v2_service.app.location
+  role     = "roles/run.invoker"
+  member   = "allUsers"
 }

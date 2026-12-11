@@ -24,6 +24,9 @@ jobs:
   terraform:
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
+    env:
+      TF_VAR_google_client_id: ${{ vars.GOOGLE_CLIENT_ID }}
+      TF_VAR_allowed_email: ${{ secrets.ALLOWED_EMAIL }}
     defaults:
       run:
         working-directory: infra

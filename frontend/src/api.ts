@@ -9,7 +9,7 @@ import type {
   SendMessageResponse,
 } from "./types";
 
-const BASE = "/api";
+const BASE = `${import.meta.env.VITE_API_URL ?? ""}/api`;
 
 /** Adds "Authorization: Bearer <Google ID token>" when the user is signed in. */
 function authHeaders(): Record<string, string> {

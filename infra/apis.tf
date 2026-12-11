@@ -1,6 +1,7 @@
 locals {
   apis = [
     "cloudresourcemanager.googleapis.com",
+    "firebasehosting.googleapis.com",
     "iam.googleapis.com",
     "iamcredentials.googleapis.com",
     "run.googleapis.com",
