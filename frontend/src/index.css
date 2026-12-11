@@ -87,6 +87,43 @@ button:disabled, select:disabled, textarea:disabled { opacity: 0.55; cursor: not
 .status.ok { color: var(--ok); }
 .status.bad { color: var(--bad); }
 
+/* Signed-in user (right side of the status bar) */
+.userbar {
+  float: right;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text);
+}
+.userbar img { width: 20px; height: 20px; border-radius: 50%; }
+.link-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--accent);
+  font-size: inherit;
+  text-decoration: underline;
+}
+
+/* Login screen */
+.login {
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.login-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 32px 40px;
+  text-align: center;
+  max-width: 380px;
+}
+.login-card h2 { margin-bottom: 8px; }
+.login-button { display: flex; justify-content: center; margin-top: 20px; min-height: 44px; }
+.error-text { color: var(--bad); }
+
 .error {
   margin: 10px 14px 0;
   padding: 8px 12px;

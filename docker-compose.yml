@@ -42,19 +42,22 @@ services:
         condition: service_healthy
     restart: "no"
 
-  api:
-    build:
-      context: ./backend/OllamaApp.Api
-    environment:
-      Ollama__BaseUrl: http://ollama:11434
-      Ollama__Model: ${OLLAMA_MODEL:-qwen2.5:0.5b}
-      Cors__Origins__0: http://localhost:5173
-    depends_on:
-      ollama-pull:
-        condition: service_completed_successfully
-    ports:
-      - "5080:8080"
-    restart: unless-stopped
+  # api:
+    # build:
+      # context: ./backend/OllamaApp.Api
+    # environment:
+      # Ollama__BaseUrl: http://ollama:11434
+      # Ollama__Model: ${OLLAMA_MODEL:-qwen2.5:0.5b}
+      # Cors__Origins__0: http://localhost:5173
+      # # Google login — set in .env (see .env.example). Empty GOOGLE_CLIENT_ID = login OFF.
+      # Auth__GoogleClientId: ${GOOGLE_CLIENT_ID:-}
+      # Auth__AllowedEmails__0: ${ALLOWED_EMAIL:-}
+    # depends_on:
+      # ollama-pull:
+        # condition: service_completed_successfully
+    # ports:
+      # - "5080:8080"
+    # restart: unless-stopped
 
 volumes:
   ollama-data:

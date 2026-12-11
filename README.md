@@ -115,9 +115,43 @@ $c = Invoke-RestMethod -Method Post http://localhost:5080/api/conversations -Con
 Invoke-RestMethod -Method Post "http://localhost:5080/api/conversations/$($c.id)/messages" -ContentType 'application/json' -Body '{"content":"Hej! Co potrafisz?"}'
 ```
 
+## Logowanie przez Google
+
+Frontend pokazuje przycisk „Zaloguj się przez Google” (Google Identity Services) i wysyła otrzymany **ID token** (JWT) w nagłówku `Authorization: Bearer …`. Backend sprawdza podpis tokena kluczami Google, `aud` (= Twój Client ID), ważność i to, czy e-mail jest na liście `Auth:AllowedEmails`. Każdy użytkownik widzi tylko swoje czaty.
+
+- **Logowanie wyłączone**, gdy `Auth:GoogleClientId` jest pusty (domyślnie) — wygodne lokalnie, ale wtedy API jest otwarte dla każdego.
+- Pusta lista `AllowedEmails` przy włączonym logowaniu = każdy dostaje **403**.
+- Publiczne endpointy: `GET /api/health`, `GET /api/auth/config`. Reszta wymaga logowania. `GET /api/me` zwraca zalogowanego użytkownika.
+
+### Konfiguracja w Google Cloud Console (jednorazowo)
+
+1. https://console.cloud.google.com → utwórz projekt (np. `ollamaapp`).
+2. **APIs & Services → OAuth consent screen** (Google Auth Platform): typ *External*, nazwa aplikacji, Twój e-mail. W trybie *Testing* dodaj siebie w **Test users**.
+3. **Clients → Create client** → *Web application*.
+4. **Authorized JavaScript origins**: `http://localhost:5173` i `http://localhost` (później dopisz adres produkcyjny, np. z Azure Static Web Apps). Redirect URI nie są potrzebne.
+5. Skopiuj **Client ID** (`…apps.googleusercontent.com`). Client Secret nie jest potrzebny.
+
+### Ustawienie w backendzie
+
+Lokalnie (bez Dockera) — najlepiej przez user-secrets, żeby nie commitować:
+
+```powershell
+cd backend/OllamaApp.Api
+dotnet user-secrets init
+dotnet user-secrets set "Auth:GoogleClientId" "TWOJ_CLIENT_ID.apps.googleusercontent.com"
+dotnet user-secrets set "Auth:AllowedEmails:0" "twoj.mail@gmail.com"
+dotnet run
+```
+
+W Dockerze: skopiuj `.env.example` do `.env`, uzupełnij `GOOGLE_CLIENT_ID` i `ALLOWED_EMAIL`, potem `docker compose up -d --build`.
+
+Frontend nie wymaga konfiguracji — pobiera Client ID z `GET /api/auth/config`.
+
+> Token Google ważny jest ok. 1 godziny. Po wygaśnięciu API zwraca 401, a aplikacja wraca do ekranu logowania (zwykle loguje automatycznie jednym kliknięciem).
+
 ## Konfiguracja backendu
 
-`backend/OllamaApp.Api/appsettings.json` (sekcja `Ollama`):
+`backend/OllamaApp.Api/appsettings.json` — sekcja `Auth` opisana wyżej, sekcja `Ollama`:
 
 - `BaseUrl` — adres Ollamy (`http://localhost:11434` lokalnie, `http://ollama:11434` w Dockerze — ustawiane przez compose)
 - `Model` — domyślny model (`qwen2.5:0.5b`)

@@ -32,3 +32,7 @@ public sealed record SendMessageRequest(string? Content);
 public sealed record SendMessageResponse(ChatMessage UserMessage, ChatMessage AssistantMessage);
 
 public sealed record HealthResponse(string Status, bool OllamaReachable, string OllamaUrl, string DefaultModel);
+
+public sealed record AuthConfigResponse(bool Enabled, string GoogleClientId);
+
+public sealed record MeResponse(string Email, string? Name, string? Picture);
