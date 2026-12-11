@@ -1,6 +1,6 @@
-# Infrastructure
+# Infrastruktura
 
-Terraform for the GCP project `ollamaapp-test`. State is stored in the `ollamaapp-test-tfstate` bucket (created manually, versioning on).
+Terraform dla projektu GCP `ollamaapp-test`. Stan trzymany jest w buckecie `ollamaapp-test-tfstate` (utworzony ręcznie, z wersjonowaniem).
 
 ```bash
 gcloud auth application-default login
@@ -9,4 +9,4 @@ terraform init
 terraform plan
 ```
 
-Commit `.terraform.lock.hcl` after the first `terraform init`.
+Po pierwszym `terraform init` dodaj do repo plik `.terraform.lock.hcl`.
