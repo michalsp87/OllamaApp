@@ -12,6 +12,7 @@ resource "google_project_iam_member" "github_actions" {
     "roles/resourcemanager.projectIamAdmin",
     "roles/iam.serviceAccountAdmin",
     "roles/iam.workloadIdentityPoolAdmin",
+    "roles/run.admin",
   ])
 
   project = var.project_id
