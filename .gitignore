@@ -27,6 +27,15 @@ frontend/pnpm-debug.log*
 *.pem
 *.key
 
+# ---- Terraform ----
+infra/**/.terraform/
+infra/**/*.tfstate
+infra/**/*.tfstate.*
+infra/**/*.tfvars
+infra/**/crash.log
+infra/**/override.tf
+infra/**/*_override.tf
+
 # ---- Docker ----
 docker-compose.override.yml
 
