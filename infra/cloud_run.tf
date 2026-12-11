@@ -80,5 +80,14 @@ resource "google_cloud_run_v2_service" "app" {
     }
   }
 
+  lifecycle {
+    ignore_changes = [
+      client,
+      client_version,
+      template[0].containers[0].image,
+      template[0].containers[1].image,
+    ]
+  }
+
   depends_on = [google_project_service.apis]
 }
