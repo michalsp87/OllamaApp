@@ -122,4 +122,6 @@ resource "google_cloud_run_v2_service_iam_member" "public" {
   location = google_cloud_run_v2_service.app.location
   role     = "roles/run.invoker"
   member   = "allUsers"
+
+  depends_on = [google_project_iam_member.github_actions]
 }
