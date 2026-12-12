@@ -61,6 +61,12 @@ docker compose up -d --build
 
 Akceptowalne mniejsze/większe warianty: `qwen2.5:0.5b`, `qwen2.5:1.5b`, `qwen2.5:3b`, `qwen3:0.6b`.
 
+Obraz Ollamy w chmurze ma dwa modele: `qwen2.5:0.5b` i `qwen2.5-coder:1.5b` (wybór w UI). Lokalnie dociągnij drugi model:
+
+```powershell
+docker compose exec ollama ollama pull qwen2.5-coder:1.5b
+```
+
 ### GPU (opcjonalnie)
 
 Jeśli masz kartę NVIDIA i [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html), odkomentuj sekcję `deploy` w `docker-compose.yml`.

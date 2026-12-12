@@ -84,6 +84,11 @@ resource "google_cloud_run_v2_service" "app" {
       name  = "ollama"
       image = "${local.image_prefix}/ollamaapp-ollama:${var.image_tag}"
 
+      env {
+        name  = "OLLAMA_MAX_LOADED_MODELS"
+        value = "1"
+      }
+
       resources {
         limits = {
           cpu    = "2"
