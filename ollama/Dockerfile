@@ -10,4 +10,5 @@ RUN set -eu; \
         if ollama list >/dev/null 2>&1; then break; fi; \
         sleep 1; \
     done; \
-    ollama pull qwen2.5:0.5b
+    ollama pull qwen2.5:0.5b; \
+    ollama pull qwen2.5-coder:1.5b
