@@ -11,4 +11,6 @@ RUN set -eu; \
         sleep 1; \
     done; \
     ollama pull qwen2.5:0.5b; \
-    ollama pull qwen2.5-coder:1.5b
+    ollama pull qwen2.5-coder:1.5b; \
+    ollama pull qwen2.5:3b; \
+    ollama pull qwen3:4b-instruct
