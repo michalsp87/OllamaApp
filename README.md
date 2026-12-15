@@ -61,10 +61,12 @@ docker compose up -d --build
 
 Akceptowalne mniejsze/większe warianty: `qwen2.5:0.5b`, `qwen2.5:1.5b`, `qwen2.5:3b`, `qwen3:0.6b`.
 
-Obraz Ollamy w chmurze ma dwa modele: `qwen2.5:0.5b` i `qwen2.5-coder:1.5b` (wybór w UI). Lokalnie dociągnij drugi model:
+Obraz Ollamy w chmurze ma cztery modele (wybór w UI): `qwen2.5:0.5b`, `qwen2.5-coder:1.5b`, `qwen2.5:3b` i `qwen3:4b-instruct` (wariant bez trybu thinking). Lokalnie dociągnij pozostałe:
 
 ```powershell
 docker compose exec ollama ollama pull qwen2.5-coder:1.5b
+docker compose exec ollama ollama pull qwen2.5:3b
+docker compose exec ollama ollama pull qwen3:4b-instruct
 ```
 
 ### GPU (opcjonalnie)
