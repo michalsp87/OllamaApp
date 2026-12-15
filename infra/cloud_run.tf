@@ -22,6 +22,7 @@ resource "google_cloud_run_v2_service" "app" {
 
   template {
     service_account = google_service_account.cloud_run.email
+    timeout         = "900s"
 
     scaling {
       min_instance_count = 0
@@ -86,13 +87,13 @@ resource "google_cloud_run_v2_service" "app" {
 
       env {
         name  = "OLLAMA_MAX_LOADED_MODELS"
-        value = "1"
+        value = "2"
       }
 
       resources {
         limits = {
-          cpu    = "2"
-          memory = "4Gi"
+          cpu    = "4"
+          memory = "8Gi"
         }
         cpu_idle          = true
         startup_cpu_boost = true
